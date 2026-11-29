@@ -25,6 +25,9 @@
       {% if g.user %}
         <a href="{{ url_for('vehicles.register') }}">My vehicles</a>
         <a href="{{ url_for('permits.index') }}">My permits</a>
+        {% if g.user['role'] == 'admin' %}
+          <a href="{{ url_for('permits.admin_index') }}">Approve permits</a>
+        {% endif %}
         <span>{{ g.user['email'] }}</span> <a href="{{ url_for('auth.logout') }}">Log out</a>
       {% else %}
         <a href="{{ url_for('auth.register') }}">Register</a> <a href="{{ url_for('auth.login') }}">Log in</a>

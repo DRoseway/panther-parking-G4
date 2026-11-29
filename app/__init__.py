@@ -1,4 +1,5 @@
-﻿from flask import Flask
+﻿import click
+from flask import Flask
 from sqlalchemy import text
 from app.extensions import db as db_instance
 from app.db import init_db
@@ -35,6 +36,16 @@ def create_app(config_class=None):
 
     from app.routes.permits import bp as permits_bp
     app.register_blueprint(permits_bp, url_prefix='/permits')
+
+    @app.cli.command("make-admin")
+    @click.argument("email")
+    def make_admin_command(email):
+        """Promote a registered user account to admin."""
+        from app.repositories import user_repository
+        if user_repository.set_role_by_email(email, "admin"):
+            click.echo(f"Promoted {email} to admin.")
+        else:
+            click.echo(f"No user found with email {email}.")
 
     if not app.config.get("TESTING"):
         with app.app_context():

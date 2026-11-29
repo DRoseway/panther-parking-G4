@@ -1,0 +1,37 @@
+﻿{% extends "base.html" %}
+{% block title %}Approve permits - Panther Parking{% endblock %}
+{% block content %}
+<h1>Permits waiting for a decision</h1>
+
+{% if pending_permits %}
+<table>
+  <thead>
+    <tr>
+      <th>Driver</th>
+      <th>Vehicle</th>
+      <th>Zone</th>
+      <th>Decision</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for permit in pending_permits %}
+    <tr>
+      <td>{{ permit.driver_email }}</td>
+      <td>{{ permit.vehicle_label }}</td>
+      <td>{{ permit.zone }}</td>
+      <td>
+        <form method="post" action="{{ url_for('permits.approve', permit_id=permit.id) }}" style="display:inline;">
+          <button type="submit">Approve</button>
+        </form>
+        <form method="post" action="{{ url_for('permits.reject', permit_id=permit.id) }}" style="display:inline;">
+          <button type="submit" style="background:#6e7781;">Reject</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No pending permit applications waiting for review.</p>
+{% endif %}
+{% endblock %}

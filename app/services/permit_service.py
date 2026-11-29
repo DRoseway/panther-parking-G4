@@ -1,8 +1,9 @@
-﻿"""Business rules for student/driver parking permit applications."""
+﻿"""Business rules for student/driver parking permit applications and admin approvals."""
 from ..repositories import permit_repository
 from ..repositories.vehicle_repository import VehicleRepository
 
 ALLOWED_ZONES = ("Student", "Faculty/Staff")
+VALID_DECISIONS = ("approved", "rejected")
 
 
 def available_zones():
@@ -11,6 +12,10 @@ def available_zones():
 
 def get_user_permits(user_id):
     return permit_repository.list_by_user(user_id)
+
+
+def get_pending_permits():
+    return permit_repository.list_pending()
 
 
 def apply_for_permit(user_id, license_plate, zone):
@@ -43,3 +48,16 @@ def apply_for_permit(user_id, license_plate, zone):
         zone=clean_zone,
         status="pending",
     )
+
+
+def decide_permit(permit_id, decision):
+    if decision not in VALID_DECISIONS:
+        raise ValueError("Decision must be approved or rejected.")
+
+    permit = permit_repository.find_by_id(permit_id)
+    if permit is None:
+        raise ValueError("Permit application not found.")
+    if permit["status"] != "pending":
+        raise ValueError("Only pending permit applications can be reviewed.")
+
+    return permit_repository.update_status(permit_id, decision)

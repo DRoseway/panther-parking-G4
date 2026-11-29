@@ -17,6 +17,19 @@ def login_required(view):
     return wrapped_view
 
 
+def admin_required(view):
+    @wraps(view)
+    def wrapped_view(**kwargs):
+        if getattr(g, "user", None) is None:
+            return redirect(url_for("auth.login"))
+        if g.user.get("role") != "admin":
+            flash("Admin access is required to review permits.")
+            return redirect(url_for("lots.index"))
+        return view(**kwargs)
+
+    return wrapped_view
+
+
 @bp.route("/")
 @login_required
 def index():
@@ -44,3 +57,34 @@ def apply():
         flash(str(e))
 
     return redirect(url_for("permits.index"))
+
+
+@bp.route("/admin")
+@admin_required
+def admin_index():
+    return render_template(
+        "admin_permits.html",
+        pending_permits=permit_service.get_pending_permits(),
+    )
+
+
+@bp.route("/admin/<int:permit_id>/approve", methods=("POST",))
+@admin_required
+def approve(permit_id):
+    try:
+        permit = permit_service.decide_permit(permit_id, "approved")
+        flash(f"Approved permit for {permit['vehicle_label']} ({permit['zone']}).")
+    except ValueError as e:
+        flash(str(e))
+    return redirect(url_for("permits.admin_index"))
+
+
+@bp.route("/admin/<int:permit_id>/reject", methods=("POST",))
+@admin_required
+def reject(permit_id):
+    try:
+        permit = permit_service.decide_permit(permit_id, "rejected")
+        flash(f"Rejected permit for {permit['vehicle_label']} ({permit['zone']}).")
+    except ValueError as e:
+        flash(str(e))
+    return redirect(url_for("permits.admin_index"))
