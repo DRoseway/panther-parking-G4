@@ -1,8 +1,9 @@
-import pytest
+﻿import pytest
 from app import create_app
 from app.extensions import db
 from sqlalchemy.pool import StaticPool
 from sqlalchemy import text
+
 
 @pytest.fixture
 def app():
@@ -15,15 +16,15 @@ def app():
         },
         "SECRET_KEY": "test"
     })
-    
+
     with app.app_context():
         # Explicitly import models so their metadata attaches to db
         from app.models.user import User
         from app.models.vehicle import Vehicle
-        
+
         db.drop_all()
         db.create_all()
-        
+
         # Create raw SQL table for lots
         db.session.execute(text("""
             CREATE TABLE IF NOT EXISTS lot (
@@ -35,6 +36,18 @@ def app():
             )
         """))
 
+        # Create raw SQL table for permits
+        db.session.execute(text("""
+            CREATE TABLE IF NOT EXISTS permit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                license_plate TEXT NOT NULL,
+                vehicle_label TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+            )
+        """))
+
         # Seed the default lot expected by test_ac4_lots_page_lists_lots
         db.session.execute(text("""
             INSERT INTO lot (name, capacity, total_spaces, occupied)
@@ -42,12 +55,14 @@ def app():
         """))
 
         db.session.commit()
-        
+
     yield app
+
 
 @pytest.fixture
 def client(app):
     return app.test_client()
+
 
 @pytest.fixture
 def register_and_login(client):

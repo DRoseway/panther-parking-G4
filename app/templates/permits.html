@@ -1,0 +1,55 @@
+﻿{% extends "base.html" %}
+{% block title %}My permits - Panther Parking{% endblock %}
+{% block content %}
+<h1>My permits</h1>
+
+{% if permits %}
+<table>
+  <thead>
+    <tr>
+      <th>Vehicle</th>
+      <th>Zone</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for permit in permits %}
+    <tr>
+      <td>{{ permit.vehicle_label }}</td>
+      <td>{{ permit.zone }}</td>
+      <td>{{ permit.status }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>You have not applied for any permits yet.</p>
+{% endif %}
+
+<h2>Apply for a permit</h2>
+{% if vehicles %}
+<form method="post" action="{{ url_for('permits.apply') }}">
+  <div>
+    <label for="license_plate">Vehicle</label><br>
+    <select id="license_plate" name="license_plate">
+      <option value="">Choose a vehicle</option>
+      {% for v in vehicles %}
+      <option value="{{ v.license_plate }}">{{ v.license_plate }} ({{ v.make }} {{ v.model }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="zone">Zone</label><br>
+    <select id="zone" name="zone">
+      <option value="">Choose a zone</option>
+      {% for z in zones %}
+      <option value="{{ z }}">{{ z }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit">Apply</button>
+</form>
+{% else %}
+<p>Register a vehicle first on <a href="{{ url_for('vehicles.register') }}">My vehicles</a> before applying for a permit.</p>
+{% endif %}
+{% endblock %}
