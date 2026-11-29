@@ -2,6 +2,14 @@
 from app.db import get_db
 
 
+def find_by_id(permit_id):
+    row = get_db().execute(
+        text("SELECT * FROM permit WHERE id = :permit_id"),
+        {"permit_id": permit_id},
+    ).fetchone()
+    return dict(row._mapping) if row else None
+
+
 def list_by_user(user_id):
     rows = get_db().execute(
         text(
@@ -11,6 +19,20 @@ def list_by_user(user_id):
             "ORDER BY id DESC"
         ),
         {"user_id": user_id},
+    ).fetchall()
+    return [dict(row._mapping) for row in rows]
+
+
+def list_pending():
+    rows = get_db().execute(
+        text(
+            "SELECT p.id, p.user_id, u.email AS driver_email, "
+            "       p.license_plate, p.vehicle_label, p.zone, p.status "
+            "FROM permit p "
+            "JOIN user u ON u.id = p.user_id "
+            "WHERE p.status = 'pending' "
+            "ORDER BY p.id ASC"
+        )
     ).fetchall()
     return [dict(row._mapping) for row in rows]
 
@@ -45,8 +67,14 @@ def create(user_id, license_plate, vehicle_label, zone, status="pending"):
         },
     )
     db.commit()
-    row = db.execute(
-        text("SELECT * FROM permit WHERE id = :permit_id"),
-        {"permit_id": cur.lastrowid},
-    ).fetchone()
-    return dict(row._mapping) if row else None
+    return find_by_id(cur.lastrowid)
+
+
+def update_status(permit_id, status):
+    db = get_db()
+    db.execute(
+        text("UPDATE permit SET status = :status WHERE id = :permit_id"),
+        {"permit_id": permit_id, "status": status},
+    )
+    db.commit()
+    return find_by_id(permit_id)
