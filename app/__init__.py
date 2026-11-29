@@ -1,13 +1,15 @@
-from flask import Flask
+﻿from flask import Flask
+from sqlalchemy import text
 from app.extensions import db as db_instance
 from app.db import init_db
 
 # Import model modules so SQLAlchemy registers both 'users' and 'vehicles' tables
 from app.models import user, vehicle
 
+
 def create_app(config_class=None):
     app = Flask(__name__)
-    
+
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///panther_parking.db'
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['SECRET_KEY'] = 'dev-secret-key'
@@ -20,8 +22,6 @@ def create_app(config_class=None):
 
     # Initialize extensions
     db_instance.init_app(app)
-    
-    # NOTE: Removed init_db(app) here so tests can initialize tables dynamically with conftest.py
 
     # Register Blueprints
     from app.routes.auth import bp as auth_bp
@@ -32,5 +32,33 @@ def create_app(config_class=None):
 
     from app.vehicles.routes import vehicles_bp
     app.register_blueprint(vehicles_bp)
+
+    from app.routes.permits import bp as permits_bp
+    app.register_blueprint(permits_bp, url_prefix='/permits')
+
+    if not app.config.get("TESTING"):
+        with app.app_context():
+            db_instance.create_all()
+            db_instance.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS lot (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE,
+                    zone TEXT DEFAULT '',
+                    capacity INTEGER NOT NULL,
+                    total_spaces INTEGER NOT NULL,
+                    occupied INTEGER NOT NULL DEFAULT 0
+                )
+            """))
+            db_instance.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS permit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    license_plate TEXT NOT NULL,
+                    vehicle_label TEXT NOT NULL,
+                    zone TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending'
+                )
+            """))
+            db_instance.session.commit()
 
     return app
